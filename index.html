@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="محاكي تفاعلي يقارن بين خوارزميتي A* و BFS لإيجاد أقصر طريق في المتاهة.">
+  <title>مسار | محاكي أقصر طريق في المتاهة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell" data-algo="astar">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <path d="M8 11h5M17 11h5M26 11h5M8 20h5M26 20h5M8 29h5M17 29h5M26 29h5" stroke="rgba(251,252,249,.22)" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M10.5 29V20h9v-9h10" fill="none" stroke="#F0B24A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="6.5" y="25" width="8" height="8" rx="2.4" fill="#FBFCF9"/>
+            <circle cx="29.5" cy="11" r="4.2" fill="#F0B24A"/>
+            <circle cx="29.5" cy="11" r="1.7" fill="#17312D"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-name">مسار</h1>
+          <p class="brand-sub">محاكي إيجاد أقصر طريق في المتاهة</p>
+        </div>
+      </div>
+      <p class="masthead-note">مشروع تفاعلي لمادة الذكاء الاصطناعي</p>
+    </header>
+
+    <section class="control-deck" aria-label="أدوات المحاكاة">
+      <fieldset class="algo-field">
+        <legend class="sr-only">اختر الخوارزمية</legend>
+        <div class="algo-switch">
+          <label class="segment segment--astar">
+            <input type="radio" name="algorithm" value="astar" checked>
+            <span class="segment-body">
+              <span class="seg-dot"></span>
+              <span><b dir="ltr">A*</b><small>بحث موجّه</small></span>
+            </span>
+          </label>
+          <label class="segment segment--bfs">
+            <input type="radio" name="algorithm" value="bfs">
+            <span class="segment-body">
+              <span class="seg-dot"></span>
+              <span><b dir="ltr">BFS</b><small>بحث شامل</small></span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="control-actions">
+        <button class="btn btn-primary btn-run" id="runBtn" type="button">
+          <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+          <svg class="icon icon-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+          <span class="run-label">تشغيل البحث</span>
+        </button>
+        <button class="btn" id="mazeBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h3.5c4.5 0 6.5 10 11 10H21"/><path d="m18 14 3 3-3 3"/><path d="M3 17h3.5c1.7 0 3-.8 4.2-2.1"/><path d="M13.8 8.6C14.8 7.6 15.8 7 17 7h4"/><path d="m18 4 3 3-3 3"/></svg>
+          <span>متاهة عشوائية</span>
+        </button>
+        <button class="btn" id="clearPathBtn" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+          <span>مسح المسار</span>
+        </button>
+        <button class="btn btn-quiet" id="resetBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>إعادة الضبط</span>
+        </button>
+      </div>
+
+      <div class="speed-control">
+        <div class="speed-head">
+          <label for="speed">سرعة الأنيميشن</label>
+          <output id="speedLabel" for="speed">متوازنة</output>
+        </div>
+        <input id="speed" class="range" type="range" min="1" max="10" step="1" value="6">
+        <div class="speed-ends" dir="ltr" aria-hidden="true"><span>هادئة</span><span>فورية</span></div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="stage" aria-labelledby="stageTitle">
+        <header class="stage-head">
+          <div class="stage-title">
+            <h2 id="stageTitle">ميدان المتاهة</h2>
+            <span class="grid-size">شبكة 20 × 32</span>
+          </div>
+          <div class="status-pill" id="statusPill" data-tone="idle" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="statusText">جاهزة للاستكشاف</span>
+          </div>
+        </header>
+
+        <div class="grid-frame">
+          <div class="grid-scroll" id="gridScroll">
+            <div class="grid" id="grid" role="grid" aria-label="شبكة المتاهة، 20 صفاً و32 عموداً" aria-describedby="gridHelp"></div>
+          </div>
+        </div>
+
+        <footer class="stage-foot">
+          <ul class="legend" aria-label="دليل الألوان">
+            <li><span class="swatch swatch-start"></span>البداية</li>
+            <li><span class="swatch swatch-goal"></span>الهدف</li>
+            <li><span class="swatch swatch-wall"></span>جدار</li>
+            <li><span class="swatch swatch-visited"></span>عقدة مستكشفة</li>
+            <li><span class="swatch swatch-path"></span>أقصر مسار</li>
+          </ul>
+          <p class="hint" id="gridHelp">
+            اضغط على خلية أو اسحب فوقها لرسم الجدار أو محوه، واسحب البداية أو الهدف لتغيير موقعهما.
+            <span class="hint-mobile">على الشاشات الصغيرة، اسحب شريط الشبكة أفقياً لرؤية بقية الأعمدة.</span>
+          </p>
+        </footer>
+      </section>
+
+      <aside class="inspector" aria-labelledby="inspectorTitle">
+        <div class="inspector-head">
+          <h2 id="inspectorTitle">قراءة البحث</h2>
+          <span class="algo-chip" id="activeAlgoChip" dir="ltr">A*</span>
+        </div>
+
+        <dl class="metrics" aria-label="إحصاءات التشغيل الحالي">
+          <div class="metric">
+            <dt><span class="metric-ar">العقد المستكشفة</span><span class="metric-en" lang="en">Visited nodes</span></dt>
+            <dd><span class="metric-value" id="statVisited">0</span><span class="metric-unit">عقدة</span></dd>
+          </div>
+          <div class="metric">
+            <dt><span class="metric-ar">طول أقصر طريق</span><span class="metric-en" lang="en">Path length</span></dt>
+            <dd><span class="metric-value" id="statLength">0</span><span class="metric-unit">خطوة</span></dd>
+          </div>
+          <div class="metric">
+            <dt><span class="metric-ar">زمن التنفيذ</span><span class="metric-en" lang="en">Time</span></dt>
+            <dd><span class="metric-value" id="statTime">0.00</span><span class="metric-unit" dir="ltr">ms</span></dd>
+          </div>
+        </dl>
+
+        <div class="inspector-lower">
+          <section class="compare" aria-labelledby="compareTitle">
+            <div class="section-head">
+              <h3 id="compareTitle"><bdi dir="ltr">A*</bdi> مقابل <bdi dir="ltr">BFS</bdi></h3>
+              <p>آخر نتيجة لكل خوارزمية على الشبكة الحالية</p>
+            </div>
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">الخوارزمية</th>
+                  <th scope="col">العقد</th>
+                  <th scope="col">الطول</th>
+                  <th scope="col">الزمن <span lang="en">ms</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="compare-row" data-algo="astar">
+                  <th scope="row"><span class="algo-tag" data-algo="astar"><bdi dir="ltr">A*</bdi></span></th>
+                  <td class="cmp-visited">—</td>
+                  <td class="cmp-length">—</td>
+                  <td class="cmp-time">—</td>
+                </tr>
+                <tr class="compare-row" data-algo="bfs">
+                  <th scope="row"><span class="algo-tag" data-algo="bfs"><bdi dir="ltr">BFS</bdi></span></th>
+                  <td class="cmp-visited">—</td>
+                  <td class="cmp-length">—</td>
+                  <td class="cmp-time">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="compare-note" id="compareNote" hidden></p>
+          </section>
+
+          <section class="formula-card" aria-labelledby="formulaTitle">
+            <div class="formula-head">
+              <h3 id="formulaTitle">تذكير بالمعادلة</h3>
+            </div>
+            <div class="formula-main" dir="ltr">
+              <span class="term-f">f</span>(n) = <span class="term-g">g</span>(n) + <span class="term-h">h</span>(n)
+            </div>
+            <dl class="formula-legend">
+              <div>
+                <dt class="term-f">f(n)</dt>
+                <dd>أولوية التوسّع؛ العقدة ذات القيمة الأصغر تُستكشف أولاً.</dd>
+              </div>
+              <div>
+                <dt class="term-g">g(n)</dt>
+                <dd>التكلفة الفعلية من البداية إلى العقدة <span dir="ltr">n</span>.</dd>
+              </div>
+              <div>
+                <dt class="term-h">h(n)</dt>
+                <dd>تقدير مانهاتن للمسافة المتبقية إلى الهدف:<br><span class="math" dir="ltr">|x₁ − x₂| + |y₁ − y₂|</span></dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="algorithms.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
